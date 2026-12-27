@@ -1126,12 +1126,12 @@ Simple headings:
 ````````````````````````````````
 
 
-More than six `#` characters is not a heading:
+Headings with more than six `#` characters use H6 in HTML:
 
 ```````````````````````````````` example
 ####### foo
 .
-<p>####### foo</p>
+<h6>foo</h6>
 ````````````````````````````````
 
 

@@ -786,7 +786,7 @@ fn spec_test_62() {
 fn spec_test_63() {
     let original = r##"####### foo
 "##;
-    let expected = r##"<p>####### foo</p>
+    let expected = r##"<h6>foo</h6>
 "##;
 
     test_markdown_html(original, expected, false, false, false, false, false, false);

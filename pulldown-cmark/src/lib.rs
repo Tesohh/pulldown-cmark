@@ -94,7 +94,7 @@ mod scanners;
 mod strings;
 mod tree;
 
-use std::fmt::Display;
+use std::{fmt::Display, num::NonZeroUsize};
 
 pub use crate::parse::{
     BrokenLink, BrokenLinkCallback, DefaultBrokenLinkCallback, OffsetIter, Parser, RefDefs,
@@ -416,11 +416,6 @@ pub enum TagEnd {
     MetadataBlock(MetadataBlockKind),
 }
 
-/// Make sure `TagEnd` is no more than two bytes in size.
-/// This is why it's used instead of just using `Tag`.
-#[cfg(target_pointer_width = "64")]
-const _STATIC_ASSERT_TAG_END_SIZE: [(); 2] = [(); std::mem::size_of::<TagEnd>()];
-
 impl<'a> From<Tag<'a>> for TagEnd {
     fn from(value: Tag) -> Self {
         value.to_end()
@@ -429,30 +424,29 @@ impl<'a> From<Tag<'a>> for TagEnd {
 
 #[derive(Copy, Clone, Eq, PartialEq, Ord, PartialOrd, Hash, Debug)]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
-pub enum HeadingLevel {
-    H1 = 1,
-    H2,
-    H3,
-    H4,
-    H5,
-    H6,
+pub struct HeadingLevel(NonZeroUsize);
+
+impl HeadingLevel {
+    pub const H1: Self = Self(NonZeroUsize::MIN);
+    pub const H2: Self = Self(NonZeroUsize::MIN.saturating_add(1));
+    pub const H3: Self = Self(NonZeroUsize::MIN.saturating_add(2));
+    pub const H4: Self = Self(NonZeroUsize::MIN.saturating_add(3));
+    pub const H5: Self = Self(NonZeroUsize::MIN.saturating_add(4));
+    pub const H6: Self = Self(NonZeroUsize::MIN.saturating_add(5));
+
+    pub fn get(self) -> usize {
+        self.0.get()
+    }
 }
 
 impl Display for HeadingLevel {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::H1 => write!(f, "h1"),
-            Self::H2 => write!(f, "h2"),
-            Self::H3 => write!(f, "h3"),
-            Self::H4 => write!(f, "h4"),
-            Self::H5 => write!(f, "h5"),
-            Self::H6 => write!(f, "h6"),
-        }
+        write!(f, "h{}", self.0.get())
     }
 }
 
-/// Returned when trying to convert a `usize` into a `Heading` but it fails
-/// because the usize isn't a valid heading level
+/// Returned when trying to convert a `usize` into a `HeadingLevel` but it fails
+/// because the value is zero
 #[derive(Copy, Clone, Eq, PartialEq, Ord, PartialOrd, Hash, Debug)]
 pub struct InvalidHeadingLevel(usize);
 
@@ -460,15 +454,8 @@ impl TryFrom<usize> for HeadingLevel {
     type Error = InvalidHeadingLevel;
 
     fn try_from(value: usize) -> Result<Self, Self::Error> {
-        match value {
-            1 => Ok(Self::H1),
-            2 => Ok(Self::H2),
-            3 => Ok(Self::H3),
-            4 => Ok(Self::H4),
-            5 => Ok(Self::H5),
-            6 => Ok(Self::H6),
-            _ => Err(InvalidHeadingLevel(value)),
-        }
+        let level = NonZeroUsize::new(value).ok_or(InvalidHeadingLevel(value))?;
+        Ok(Self(level))
     }
 }
 

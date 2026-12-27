@@ -1612,7 +1612,7 @@ impl<'a, 'b> FirstPass<'a, 'b> {
             end: 0,                    // set later
             body: ItemBody::default(), // set later
         });
-        ix += atx_level as usize;
+        ix += atx_level.get();
         // next char is space or eol (guaranteed by scan_atx_heading)
         let bytes = self.text.as_bytes();
         if let Some(eol_bytes) = scan_eol(&bytes[ix..]) {

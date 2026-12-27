@@ -177,7 +177,7 @@ where
                 } else {
                     self.write("\n<")?;
                 }
-                write!(&mut self.writer, "{}", level)?;
+                write!(&mut self.writer, "h{}", level.get().min(6))?;
                 if let Some(id) = id {
                     self.write(" id=\"")?;
                     escape_html(&mut self.writer, &id)?;
@@ -398,7 +398,7 @@ where
             }
             TagEnd::Heading(level) => {
                 self.write("</")?;
-                write!(&mut self.writer, "{}", level)?;
+                write!(&mut self.writer, "h{}", level.get().min(6))?;
                 self.write(">\n")?;
             }
             TagEnd::Table => {
